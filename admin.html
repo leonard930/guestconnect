@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2a2f">
+<meta name="robots" content="noindex,nofollow">
+<title>GuestConnect admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e2a2f;--ink2:#17414a;--gold:#d9a441;--paper:#f5f7f7;--card:#fff;--text:#16262a;--muted:#5b6d71;--line:#d5dede;--err:#b3261e;--ok:#17703f}
+*{box-sizing:border-box}
+body{margin:0;font-family:Figtree,system-ui,sans-serif;font-size:16px;line-height:1.5;color:var(--text);background:var(--paper)}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--ink)}
+.login .box{background:#fff;border-radius:16px;padding:32px 24px;max-width:380px;width:100%;text-align:center}
+.login h1{font-size:28px;margin-bottom:6px}
+.login p{color:var(--muted);margin:0 0 20px}
+#gbtn{display:flex;justify-content:center;min-height:44px}
+.msg{margin:16px 0 0;padding:12px;border-radius:10px;font-weight:500;text-align:left}
+.msg.bad{background:#fdecea;color:var(--err)}
+.msg.good{background:#e6f4ec;color:var(--ok)}
+header.bar{background:var(--ink);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;position:sticky;top:0;z-index:5}
+.bar .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:20px}
+.who{font-size:13px;color:#b7cdd0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.bar button.out{background:none;border:1.5px solid #4f7078;color:#fff;border-radius:8px;padding:6px 12px;font:500 14px Figtree,sans-serif;cursor:pointer}
+nav{display:flex;gap:4px;margin-top:10px}
+nav button{flex:1;max-width:200px;background:none;border:0;border-bottom:3px solid transparent;color:#b7cdd0;padding:10px 8px;font:600 16px Figtree,sans-serif;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-color:var(--gold)}
+main{max-width:900px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.top h2{font-size:24px}
+.stamp{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .n{font-family:Fraunces,Georgia,serif;font-size:36px;font-weight:700;line-height:1.1}
+.stat .l{color:var(--muted);font-size:14px;margin-top:2px}
+.stat.bad .n{color:var(--err)}
+.stat.ok .n{color:var(--ok)}
+.bar-wrap{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.track{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
+.fill{height:100%;background:var(--ink2);width:0;transition:width .4s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{font-weight:400;color:var(--muted);font-size:14px;margin:0 0 6px}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.two{display:grid;gap:0 16px}
+@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+.btn{min-height:50px;padding:0 22px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:600 17px Figtree,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.light{background:#fff;color:var(--ink);border:1.5px solid var(--ink);min-height:40px;font-size:15px;padding:0 14px}
+.preview{width:90px;aspect-ratio:2/3;border-radius:3px 6px 6px 3px;background:var(--line) center/cover;margin-top:8px}
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+ <div class="box">
+  <h1>GuestConnect</h1>
+  <p>Sign in with the Google account that is on the administrator list.</p>
+  <div id="gbtn"></div>
+  <div id="loginMsg" class="msg bad" hidden role="alert"></div>
+ </div>
+</section>
+
+<div id="app" hidden>
+ <header class="bar">
+  <div class="row">
+   <h1>GuestConnect</h1>
+   <span class="who" id="who"></span>
+   <button class="out" id="signout" type="button">Sign out</button>
+  </div>
+  <nav role="tablist">
+   <button role="tab" id="t-over" aria-selected="true" data-tab="over">Overview</button>
+   <button role="tab" id="t-set" aria-selected="false" data-tab="set">Event settings</button>
+  </nav>
+ </header>
+
+ <main>
+  <section id="p-over">
+   <div class="top"><h2>Overview</h2><div><span class="stamp" id="stamp"></span> <button class="btn light" id="refresh" type="button">Refresh</button></div></div>
+   <div class="grid">
+    <div class="stat"><div class="n" id="s-total">-</div><div class="l">Registered guests</div></div>
+    <div class="stat ok"><div class="n" id="s-att">-</div><div class="l">Checked in</div></div>
+    <div class="stat"><div class="n" id="s-not">-</div><div class="l">Not checked in</div></div>
+    <div class="stat"><div class="n" id="s-con">-</div><div class="l">Agreed to messages</div></div>
+    <div class="stat ok"><div class="n" id="s-sent">-</div><div class="l">Messages sent</div></div>
+    <div class="stat bad"><div class="n" id="s-fail">-</div><div class="l">Messages failed</div></div>
+   </div>
+   <div class="bar-wrap">
+    <strong id="pct">Attendance</strong>
+    <div class="track"><div class="fill" id="fill"></div></div>
+   </div>
+   <div id="overMsg" class="msg bad" hidden role="alert"></div>
+  </section>
+
+  <section id="p-set" hidden>
+   <div class="top"><h2>Event settings</h2></div>
+   <form class="card" id="setForm" autocomplete="off">
+    <div class="two">
+     <div><label for="Event_Name">Event name</label><input type="text" id="Event_Name" maxlength="150"></div>
+     <div><label for="Event_Date">Date and time</label><input type="text" id="Event_Date" maxlength="100" placeholder="Saturday 6 December, 10:00 AM"></div>
+    </div>
+    <label for="Venue">Venue</label><input type="text" id="Venue" maxlength="150">
+    <div class="two">
+     <div><label for="Author_Name">Author name</label><input type="text" id="Author_Name" maxlength="120"></div>
+     <div><label for="Book_Title">Book title</label><input type="text" id="Book_Title" maxlength="150"></div>
+    </div>
+    <label for="Book_Cover_URL">Book cover link</label>
+    <p class="hint">A direct https image link, or a Google Drive share link set to &ldquo;Anyone with the link&rdquo;.</p>
+    <input type="text" id="Book_Cover_URL" maxlength="600">
+    <div class="preview" id="coverPrev" hidden></div>
+    <label for="Welcome_Message">Welcome message</label>
+    <textarea id="Welcome_Message" maxlength="300"></textarea>
+    <label for="Appreciation_Message">Appreciation message</label>
+    <p class="hint">Use {name} for the guest&rsquo;s name and {author} for the author&rsquo;s name. Sending is added in a later phase.</p>
+    <textarea id="Appreciation_Message" maxlength="400"></textarea>
+    <input type="hidden" id="SMS_Provider">
+    <button class="btn" id="saveBtn" type="submit" style="margin-top:20px">Save settings</button>
+    <div id="setMsg" class="msg" hidden role="status"></div>
+   </form>
+  </section>
+ </main>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG = window.GC_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var FIELDS = ['Event_Name', 'Event_Date', 'Venue', 'Author_Name', 'Book_Title', 'Book_Cover_URL',
+                'Welcome_Message', 'Appreciation_Message', 'SMS_Provider'];
+  var token = '', timer = null;
+
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return ''; } }
+  function jwt(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; } }
+  function note(el, text, kind) { el.textContent = text || ''; el.className = 'msg ' + (kind || 'bad'); el.hidden = !text; }
+
+  /* ---------- API ---------- */
+  function api(action, data) {
+    var body = Object.assign({ action: action, idToken: token }, data || {});
+    return fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+
+  /* ---------- sign-in ---------- */
+  function onCredential(resp) {
+    token = resp.credential;
+    var p = jwt(token) || {};
+    note($('loginMsg'), '');
+    api('adminStats').then(function (d) {
+      if (d.ok) { ss('gc_tok', token); openApp(p.email, d.stats); }
+      else if (d.code === 'UNAUTHORIZED') {
+        token = '';
+        note($('loginMsg'), (p.email || 'This account') + ' is not on the administrator list. Ask the owner to add it, or sign in with another account.');
+      } else note($('loginMsg'), d.error || 'Sign-in failed. Please try again.');
+    }).catch(function () { note($('loginMsg'), 'No connection. Check the internet and try again.'); });
+  }
+
+  function showLogin(message) {
+    token = ''; ss('gc_tok', null); clearInterval(timer);
+    $('app').hidden = true; $('login').hidden = false;
+    note($('loginMsg'), message || '');
+  }
+
+  function openApp(email, stats) {
+    $('login').hidden = true; $('app').hidden = false;
+    $('who').textContent = email || '';
+    if (stats) showStats(stats);
+    loadStats(); loadSettings();
+    clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden && !$('p-over').hidden) loadStats(); }, 30000);
+  }
+
+  function boot() {
+    if (!CFG.API_URL || CFG.API_URL.indexOf('PASTE') === 0 || !CFG.GOOGLE_CLIENT_ID || CFG.GOOGLE_CLIENT_ID.indexOf('PASTE') === 0) {
+      note($('loginMsg'), 'Not configured yet. Add API_URL and GOOGLE_CLIENT_ID in config.js.'); return;
+    }
+    var saved = ss('gc_tok'), p = saved && jwt(saved);
+    if (p && p.exp * 1000 > Date.now() + 60000) { token = saved; openApp(p.email); }
+    if (!window.google || !google.accounts) return;
+    google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false });
+    google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', width: 280 });
+  }
+  window.gcGsiLoaded = boot;
+  if (window.google && google.accounts) boot(); else document.addEventListener('DOMContentLoaded', function () { if (!window.google) boot(); });
+
+  $('signout').addEventListener('click', function () {
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    showLogin('');
+  });
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('nav button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-tab');
+      document.querySelectorAll('nav button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      $('p-over').hidden = t !== 'over'; $('p-set').hidden = t !== 'set';
+      if (t === 'over') loadStats();
+    });
+  });
+
+  /* ---------- overview ---------- */
+  function showStats(s) {
+    $('s-total').textContent = s.total; $('s-att').textContent = s.attended; $('s-not').textContent = s.notCheckedIn;
+    $('s-con').textContent = s.consented; $('s-sent').textContent = s.messagesSent; $('s-fail').textContent = s.messagesFailed;
+    var pct = s.total ? Math.round(s.attended * 100 / s.total) : 0;
+    $('pct').textContent = 'Attendance: ' + pct + '% (' + s.attended + ' of ' + s.total + ')';
+    $('fill').style.width = pct + '%';
+    $('stamp').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    note($('overMsg'), '');
+  }
+  function loadStats() {
+    api('adminStats').then(function (d) {
+      if (d.ok) showStats(d.stats);
+      else if (d.code === 'UNAUTHORIZED') showLogin('Your session has ended. Please sign in again.');
+      else note($('overMsg'), d.error || 'Could not load statistics.');
+    }).catch(function () { note($('overMsg'), 'No connection. Statistics will update when you are back online.'); });
+  }
+  $('refresh').addEventListener('click', loadStats);
+
+  /* ---------- settings ---------- */
+  function coverUrl(u) {
+    u = String(u || '').trim();
+    var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
+    if (m && u.indexOf('drive.google.com') > -1) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400';
+    return /^https:\/\//.test(u) ? u : '';
+  }
+  function coverPreview() {
+    var c = coverUrl($('Book_Cover_URL').value), el = $('coverPrev');
+    if (c) { el.style.backgroundImage = 'url("' + c + '")'; el.hidden = false; } else el.hidden = true;
+  }
+  $('Book_Cover_URL').addEventListener('input', coverPreview);
+
+  function loadSettings() {
+    api('adminGetSettings').then(function (d) {
+      if (d.ok) { FIELDS.forEach(function (f) { $(f).value = d.settings[f] == null ? '' : d.settings[f]; }); coverPreview(); }
+    }).catch(function () {});
+  }
+  $('setForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var s = {}; FIELDS.forEach(function (f) { s[f] = $(f).value; });
+    $('saveBtn').disabled = true; note($('setMsg'), '');
+    api('adminSaveSettings', { settings: s }).then(function (d) {
+      if (d.ok) note($('setMsg'), 'Settings saved. The registration page will show them on its next load.', 'good');
+      else if (d.code === 'UNAUTHORIZED') showLogin('Your session has ended. Please sign in again.');
+      else note($('setMsg'), d.error || 'Could not save settings.');
+    }).catch(function () { note($('setMsg'), 'No connection. Your changes were not saved. Try again.'); })
+      .then(function () { $('saveBtn').disabled = false; });
+  });
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="gcGsiLoaded()"></script>
+</body>
+</html>
