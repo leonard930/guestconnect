@@ -90,6 +90,15 @@ dialog h3{font-size:22px;margin-bottom:2px}
 .chk input{width:22px;height:22px;accent-color:var(--ink2)}
 .confirm{margin-top:16px;padding:14px;border-radius:10px;background:#fdecea}
 .confirm p{margin:0 0 10px;font-weight:600;color:var(--err)}
+#mList{max-height:420px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+.rcp{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-weight:400;margin:0;cursor:pointer}
+.rcp:first-child{border-top:0}
+.rcp input{width:22px;height:22px;flex:none;accent-color:var(--ink2)}
+.rcp .t{flex:1;min-width:0}
+.pill.bad{background:#fdecea;color:var(--err)}
+.pill.wait{background:#fff4dc;color:#8a5a00}
+.msg.warn{background:#fff4dc;color:#7a4e00}
+.prog{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0}
 </style>
 </head>
 <body>
@@ -113,6 +122,7 @@ dialog h3{font-size:22px;margin-bottom:2px}
   <nav role="tablist">
    <button role="tab" id="t-over" aria-selected="true" data-tab="over">Overview</button>
    <button role="tab" id="t-guests" aria-selected="false" data-tab="guests">Guests</button>
+   <button role="tab" id="t-msgs" aria-selected="false" data-tab="msgs">Messages</button>
    <button role="tab" id="t-set" aria-selected="false" data-tab="set">Event settings</button>
   </nav>
  </header>
@@ -150,6 +160,36 @@ dialog h3{font-size:22px;margin-bottom:2px}
    <div class="pager"><button class="btn light" id="gPrev" type="button">Previous</button><span id="gPage" class="stamp"></span><button class="btn light" id="gNext" type="button">Next</button></div>
   </section>
 
+  <section id="p-msgs" hidden>
+   <div class="top"><h2>Thank-you messages</h2></div>
+   <div id="mMode" class="msg warn" hidden role="status"></div>
+   <div class="card">
+    <label for="mMessage">Message</label>
+    <p class="hint">Use {name} for the guest&rsquo;s name, {firstname} for their first name and {author} for the author.</p>
+    <textarea id="mMessage" maxlength="400"></textarea>
+    <div class="acts" style="margin-top:8px;justify-content:space-between"><span class="stamp" id="mCount"></span><button class="btn light sm" id="mSave" type="button">Save message</button></div>
+    <p class="stamp" style="margin:14px 0 4px">Preview for the first selected guest</p>
+    <div class="empty" id="mPreview" style="text-align:left;color:var(--text);padding:14px"></div>
+   </div>
+   <div class="top" style="margin-top:22px"><h2>Recipients <span class="stamp" id="mElig"></span></h2></div>
+   <div class="acts" style="margin-bottom:10px">
+    <button class="btn light sm" data-sel="new" type="button">Not yet messaged</button>
+    <button class="btn light sm" data-sel="failed" type="button">Failed</button>
+    <button class="btn light sm" data-sel="all" type="button">All eligible</button>
+    <button class="btn light sm" data-sel="none" type="button">Clear</button>
+   </div>
+   <input type="search" id="mFilter" placeholder="Filter by name or phone" style="margin-bottom:10px">
+   <div id="mList"></div>
+   <p class="stamp" id="mNoConsent"></p>
+   <div class="bar-wrap">
+    <strong id="mSelCount">0 selected</strong>
+    <div class="stamp" id="mEst"></div>
+    <button class="btn" id="mSend" type="button" style="margin-top:12px;width:100%" disabled>Review and send</button>
+    <div id="mProgWrap" hidden><div class="prog"><div class="fill" id="mProg"></div></div><div class="acts"><span class="stamp" id="mProgTxt"></span><button class="btn light sm" id="mStop" type="button">Stop after this batch</button></div></div>
+    <div id="mResult" class="msg good" hidden role="status"></div>
+   </div>
+  </section>
+
   <section id="p-set" hidden>
    <div class="top"><h2>Event settings</h2></div>
    <form class="card" id="setForm" autocomplete="off">
@@ -168,15 +208,22 @@ dialog h3{font-size:22px;margin-bottom:2px}
     <div class="preview" id="coverPrev" hidden></div>
     <label for="Welcome_Message">Welcome message</label>
     <textarea id="Welcome_Message" maxlength="300"></textarea>
-    <label for="Appreciation_Message">Appreciation message</label>
-    <p class="hint">Use {name} for the guest&rsquo;s name and {author} for the author&rsquo;s name. Sending is added in a later phase.</p>
-    <textarea id="Appreciation_Message" maxlength="400"></textarea>
-    <input type="hidden" id="SMS_Provider">
+    <label for="SMS_Provider">SMS provider</label>
+    <p class="hint">The API key and sender ID are kept in Apps Script Script properties, never on this page. The thank-you message is edited on the Messages tab.</p>
+    <select id="SMS_Provider"><option value="none">Not connected</option><option value="arkesel">Arkesel</option><option value="smsonlinegh">SMSOnlineGH</option></select>
     <button class="btn" id="saveBtn" type="submit" style="margin-top:20px">Save settings</button>
     <div id="setMsg" class="msg" hidden role="status"></div>
    </form>
   </section>
  </main>
+
+ <dialog id="sdlg" aria-labelledby="sTitle">
+  <h3 id="sTitle">Send messages</h3>
+  <p id="sBody" style="margin:8px 0"></p>
+  <div class="empty" id="sPrev" style="text-align:left;color:var(--text);padding:12px"></div>
+  <p class="sub2" id="sEst" style="margin-top:10px"></p>
+  <div class="acts" style="margin-top:16px"><button class="btn" id="sGo" type="button">Send now</button><button class="btn light" id="sNo" type="button">Cancel</button></div>
+ </dialog>
 
  <dialog id="dlg" aria-labelledby="dTitle">
   <form id="dForm" autocomplete="off">
@@ -209,8 +256,8 @@ dialog h3{font-size:22px;margin-bottom:2px}
   var CFG = window.GC_CONFIG || {};
   var $ = function (id) { return document.getElementById(id); };
   var FIELDS = ['Event_Name', 'Event_Date', 'Venue', 'Author_Name', 'Book_Title', 'Book_Cover_URL',
-                'Welcome_Message', 'Appreciation_Message', 'SMS_Provider'];
-  var token = '', timer = null;
+                'Welcome_Message', 'SMS_Provider'];
+  var token = '', timer = null, S = {};
 
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return ''; } }
   function jwt(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; } }
@@ -275,9 +322,10 @@ dialog h3{font-size:22px;margin-bottom:2px}
     b.addEventListener('click', function () {
       var t = b.getAttribute('data-tab');
       document.querySelectorAll('nav button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      $('p-over').hidden = t !== 'over'; $('p-guests').hidden = t !== 'guests'; $('p-set').hidden = t !== 'set';
+      $('p-over').hidden = t !== 'over'; $('p-guests').hidden = t !== 'guests'; $('p-msgs').hidden = t !== 'msgs'; $('p-set').hidden = t !== 'set';
       if (t === 'over') loadStats();
       if (t === 'guests') loadGuests(G.page);
+      if (t === 'msgs') loadSms();
     });
   });
 
@@ -315,15 +363,15 @@ dialog h3{font-size:22px;margin-bottom:2px}
 
   function loadSettings() {
     api('adminGetSettings').then(function (d) {
-      if (d.ok) { FIELDS.forEach(function (f) { $(f).value = d.settings[f] == null ? '' : d.settings[f]; }); coverPreview(); }
+      if (d.ok) { S = d.settings; FIELDS.forEach(function (f) { $(f).value = S[f] == null ? '' : S[f]; }); $('mMessage').value = S.Appreciation_Message || ''; coverPreview(); }
     }).catch(function () {});
   }
   $('setForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var s = {}; FIELDS.forEach(function (f) { s[f] = $(f).value; });
+    var s = Object.assign({}, S); FIELDS.forEach(function (f) { s[f] = $(f).value; });
     $('saveBtn').disabled = true; note($('setMsg'), '');
     api('adminSaveSettings', { settings: s }).then(function (d) {
-      if (d.ok) note($('setMsg'), 'Settings saved. The registration page will show them on its next load.', 'good');
+      if (d.ok) { S = s; note($('setMsg'), 'Settings saved. The registration page will show them on its next load.', 'good'); }
       else if (d.code === 'UNAUTHORIZED') showLogin('Your session has ended. Please sign in again.');
       else note($('setMsg'), d.error || 'Could not save settings.');
     }).catch(function () { note($('setMsg'), 'No connection. Your changes were not saved. Try again.'); })
@@ -458,6 +506,118 @@ dialog h3{font-size:22px;margin-bottom:2px}
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     }).catch(function (e) { if (e.message !== 'auth') note($('gMsg'), 'Export failed. Check your connection and try again.'); })
       .then(function () { btn.disabled = false; btn.textContent = 'Export CSV'; });
+  });
+
+  /* ---------- thank-you messages ---------- */
+  var M = { guests: [], sel: {}, sandbox: true, ready: false, provider: 'none', running: false, stop: false, batch: 10 };
+  function segs(text) {
+    var uni = /[^\x20-\x7E\n\u00A3\u00A5\u20AC]/.test(text), n = text.length;
+    return n === 0 ? 0 : (uni ? (n <= 70 ? 1 : Math.ceil(n / 67)) : (n <= 160 ? 1 : Math.ceil(n / 153)));
+  }
+  function render1(tpl, g) {
+    var first = String(g.name).split(' ')[0];
+    return tpl.replace(/\{name\}/gi, function () { return g.name; }).replace(/\{firstname\}/gi, function () { return first; })
+              .replace(/\{author\}/gi, function () { return S.Author_Name || ''; });
+  }
+  function selIds() { return M.guests.filter(function (g) { return M.sel[g.guestId]; }).map(function (g) { return g.guestId; }); }
+  function longest(tpl, ids) {
+    var best = '';
+    M.guests.forEach(function (g) { if (M.sel[g.guestId]) { var t = render1(tpl, g); if (t.length > best.length) best = t; } });
+    return best;
+  }
+  function pillFor(st) {
+    var c = st === 'Delivered' || st === 'Accepted' ? 'pill ok' : st === 'Failed' ? 'pill bad' : st ? 'pill wait' : 'pill';
+    return el('span', c, st || 'Not sent');
+  }
+  function loadSms() {
+    $('mMessage').value = $('mMessage').value || S.Appreciation_Message || '';
+    api('adminSmsOverview').then(function (d) {
+      if (authLost(d)) return;
+      if (!d.ok) { note($('mMode'), d.error || 'Could not load recipients.'); return; }
+      M.guests = d.guests; M.sandbox = d.sandbox; M.ready = d.ready; M.provider = d.provider; M.batch = d.batch || 10;
+      M.sel = {}; $('mNoConsent').textContent = d.noConsent ? d.noConsent + ' registered ' + (d.noConsent === 1 ? 'guest has' : 'guests have') + ' not agreed to messages and cannot be selected.' : '';
+      var m = $('mMode');
+      if (d.provider === 'none' || !d.ready) note(m, 'SMS is not set up yet. Choose a provider in Event settings and add the API key and sender ID in Apps Script Script properties.', 'warn');
+      else if (d.sandbox) note(m, 'Test mode is on. No real messages are sent or charged. Set SMS_SANDBOX to false in Script properties to send for real.', 'warn');
+      else note(m, '');
+      renderSms();
+    }).catch(function () { note($('mMode'), 'No connection. Open this tab again when you are online.', 'bad'); });
+  }
+  function renderSms() {
+    var q = $('mFilter').value.trim().toLowerCase(), box = $('mList'); box.textContent = '';
+    $('mElig').textContent = M.guests.length + ' eligible';
+    var shown = M.guests.filter(function (g) { return !q || (g.name + ' ' + g.phone).toLowerCase().indexOf(q) > -1; });
+    if (!shown.length) { var e = el('div', 'empty', M.guests.length ? 'No guests match this filter.' : 'No guests have agreed to messages yet.'); e.style.border = '0'; box.appendChild(e); }
+    shown.forEach(function (g) {
+      var row = el('label', 'rcp'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!M.sel[g.guestId]; cb.dataset.id = g.guestId;
+      var t = el('div', 't', g.name); t.appendChild(el('div', 'sub2', g.phone));
+      row.appendChild(cb); row.appendChild(t); row.appendChild(pillFor(g.status)); box.appendChild(row);
+    });
+    updateSel();
+  }
+  function updateSel() {
+    var ids = selIds(), tpl = $('mMessage').value.trim(), first = M.guests.filter(function (g) { return M.sel[g.guestId]; })[0];
+    $('mSelCount').textContent = ids.length + ' selected';
+    $('mPreview').textContent = tpl ? (first ? render1(tpl, first) : 'Select a guest to see the final message.') : 'Write a message above.';
+    var n = segs(longest(tpl, ids));
+    $('mCount').textContent = tpl.length + ' characters in the template';
+    $('mEst').textContent = ids.length && n ? 'About ' + n + (n === 1 ? ' message part' : ' message parts') + ' each, roughly ' + (n * ids.length) + ' SMS credits in total (estimate; check your provider\u2019s pricing).' + (/[^\x20-\x7E\n\u00A3\u00A5\u20AC]/.test(longest(tpl, ids)) ? ' This message has special characters (such as curly quotes or accents), which makes every part shorter and costs more credits.' : '') : '';
+    $('mSend').disabled = M.running || !ids.length || !tpl || !M.ready;
+  }
+  $('mMessage').addEventListener('input', updateSel);
+  $('mFilter').addEventListener('input', renderSms);
+  $('mList').addEventListener('change', function (e) { if (e.target.dataset.id) { M.sel[e.target.dataset.id] = e.target.checked; updateSel(); } });
+  document.querySelectorAll('[data-sel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-sel'); M.sel = {};
+      M.guests.forEach(function (g) {
+        if (k === 'all' || (k === 'new' && !g.status) || (k === 'failed' && g.status === 'Failed')) M.sel[g.guestId] = true;
+      });
+      renderSms();
+    });
+  });
+  $('mSave').addEventListener('click', function () {
+    if (S.Event_Name === undefined) { note($('mMode'), 'Settings have not loaded yet. Wait a moment and try again.', 'bad'); return; }
+    var s = Object.assign({}, S, { Appreciation_Message: $('mMessage').value });
+    $('mSave').disabled = true;
+    api('adminSaveSettings', { settings: s }).then(function (d) {
+      if (authLost(d)) return;
+      if (d.ok) { S = s; $('mCount').textContent = 'Message saved.'; } else note($('mMode'), d.error || 'Could not save the message.', 'bad');
+    }).catch(function () { note($('mMode'), 'No connection. The message was not saved.', 'bad'); }).then(function () { $('mSave').disabled = false; });
+  });
+
+  $('mSend').addEventListener('click', function () {
+    var ids = selIds(), tpl = $('mMessage').value.trim(), first = M.guests.filter(function (g) { return M.sel[g.guestId]; })[0];
+    $('sBody').textContent = (M.sandbox ? 'TEST MODE: nothing will be delivered. ' : '') + 'Send this message to ' + ids.length + (ids.length === 1 ? ' guest?' : ' guests?');
+    $('sPrev').textContent = render1(tpl, first);
+    $('sEst').textContent = $('mEst').textContent;
+    $('sdlg').showModal();
+  });
+  $('sNo').addEventListener('click', function () { $('sdlg').close(); });
+  $('mStop').addEventListener('click', function () { M.stop = true; $('mStop').disabled = true; });
+  $('sGo').addEventListener('click', function () {
+    $('sdlg').close();
+    var ids = selIds(), tpl = $('mMessage').value.trim(), c = { Accepted: 0, Failed: 0, Skipped: 0 }, reasons = {}, fails = {};
+    M.running = true; M.stop = false; $('mStop').disabled = false; $('mSend').disabled = true;
+    $('mProgWrap').hidden = false; $('mResult').hidden = true;
+    function prog(done) { $('mProg').style.width = Math.round(done * 100 / ids.length) + '%'; $('mProgTxt').textContent = done + ' of ' + ids.length + ' processed'; }
+    function finish(msg) {
+      M.running = false; $('mProgWrap').hidden = true;
+      var txt = (msg ? msg + ' ' : '') + c.Accepted + ' accepted by the provider, ' + c.Failed + ' failed, ' + c.Skipped + ' skipped' +
+        (Object.keys(reasons).length ? ' (' + Object.keys(reasons).map(function (k) { return reasons[k] + ' ' + k.toLowerCase(); }).join(', ') + ')' : '') +
+        '. ' + (Object.keys(fails).length ? 'Why it failed: ' + Object.keys(fails).join('; ') + '. ' : '') + 'Accepted means the provider took the message; delivery is confirmed separately by the provider.' + (M.sandbox ? ' Test mode: nothing was actually sent.' : '');
+      note($('mResult'), txt, c.Failed ? 'bad' : 'good'); loadSms();
+    }
+    function next(i) {
+      if (M.stop || i >= ids.length) return finish(M.stop && i < ids.length ? 'Stopped.' : '');
+      return api('adminSmsSend', { guestIds: ids.slice(i, i + M.batch), message: tpl }).then(function (d) {
+        if (authLost(d)) { M.running = false; return; }
+        if (!d.ok) return finish(d.error || 'Sending stopped.');
+        d.results.forEach(function (r) { c[r.status] = (c[r.status] || 0) + 1; if (r.status === 'Skipped') reasons[r.reason] = (reasons[r.reason] || 0) + 1; if (r.status === 'Failed') { var fr = r.reason || 'Unknown error'; fails[fr] = (fails[fr] || 0) + 1; } });
+        prog(Math.min(i + M.batch, ids.length)); return next(i + M.batch);
+      }).catch(function () { finish('Connection lost. Nothing is sent twice: open Messages again and use \u201cNot yet messaged\u201d or \u201cFailed\u201d to continue.'); });
+    }
+    prog(0); next(0);
   });
 })();
 </script>
